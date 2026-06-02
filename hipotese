@@ -1,0 +1,86 @@
+(1)
+f_rho = 0.0
+termo_DE = 1.0 - f_rho
+import numpy as np
+import matplotlib.pyplot as plt
+
+# ==========================================
+# 1. CONSTANTES FÍSICAS (Sistema Internacional)
+# ==========================================
+c = 3.0e8          # Velocidade da luz (m/s)
+G = 6.674e-11      # Constante gravitacional (m^3/kg*s^2)
+hbar = 1.054e-34   # Constante reduzida de Planck (J*s)
+M_sol = 1.989e30   # Massa de um Sol (kg)
+
+# ==========================================
+# 2. PARÂMETROS DO SEU MODELO (Calibração)
+# ==========================================
+H_fundamental = 67.0  # Ritmo de expansão sem buracos negros (km/s/Mpc)
+H_alvo = 73.0         # Ritmo que queremos atingir hoje (km/s/Mpc)
+
+# Fator de ambiente f(rho): no vácuo profundo do Bulk, o acoplamento é nulo (0)
+# Portanto, o termo de energia escura (1 - f(rho)) é máximo 
+# Coeficiente de acoplamento cosmológico (gamma) para converter Joules em km/s/Mpc
+# Calculado para calibrar a injeção de energia com a escala visível
+# Recalculando gamma para que H_t no final do tempo cósmico seja H_alvo
+E_DE_final_previous_run = 8.950499999999999e+58 # This value comes from the previous run's kernel state E_DE
+gamma = (H_alvo - H_fundamental) / E_DE_final_previous_run
+print(f"Gamma recalculated to: {gamma}")
+
+# ==========================================
+# 3. SIMULAÇÃO TEMPORAL (0 a 13.8 Bilhões de anos)
+# ==========================================
+# Criamos uma linha do tempo dividida em 500 passos
+tempo_cosmico = np.linspace(0, 13.8e9, 500) # em anos
+H_historico = []
+E_DE_historico = []
+
+for t in tempo_cosmico:
+    # Mecanismo: No início (t=0), não há buracos negros.
+    # Eles começam a surgir e acumular massa após as primeiras estrelas morrerem (t > 400 milhões de anos).
+    if t < 0.4e9:
+        massa_triturada_total = 0
+    else:
+        # A massa total acumulada engolida por buracos negros cresce de forma não-linear
+        # Simulamos o pico de atividade dos quasares e crescimento galáctico
+        proporcao_tempo = (t - 0.4e9) / (13.8e9 - 0.4e9)
+        massa_triturada_total = 5.0e11 * M_sol * (proporcao_tempo ** 2.5)
+
+    # EQUAÇÃO 3 e 4: Conversão da energia de cordas transferida para o Bulk
+    # E_transferida = Massa * c^2 (Assumindo eficiência quântica do canal)
+    E_transferida = massa_triturada_total * (c**2)
+    E_DE = termo_DE * E_transferida
+
+    # EQUAÇÃO DA TENSÃO DE HUBBLE: H(t) baseado na sua hipótese
+    H_t = H_fundamental + (gamma * E_DE)
+
+    # Armazena os dados para o gráfico
+    H_historico.append(H_t)
+    E_DE_historico.append(E_DE)
+
+# ==========================================
+# 4. PLOTAGEM DO GRÁFICO (Visualização do Resultado)
+# ==========================================
+plt.figure(figsize=(10, 6))
+plt.plot(tempo_cosmico / 1e9, H_historico, label="Seu Modelo Dinâmico", color="purple", linewidth=2.5)
+
+# Linhas de referência da crise atual da astronomia
+plt.axhline(y=67.0, color="blue", linestyle="--", alpha=0.6, label="Medição Universo Jovem (Planck: 67 km/s/Mpc)")
+plt.axhline(y=73.0, color="red", linestyle="--", alpha=0.6, label="Medição Universo Atual (Hubble/JWST: 73 km/s/Mpc)")
+
+# Estilização do Gráfico
+plt.title("Resolução da Tensão de Hubble via Seu Modelo Cosmologicamente Modificado", fontsize=12, fontweight='bold')
+plt.xlabel("Tempo Cósmico (Bilhões de Anos)", fontsize=10)
+plt.ylabel("Constante de Hubble $H_0$ (km/s/Mpc)", fontsize=10)
+plt.xlim(0, 13.8)
+plt.ylim(65, 76) # Keeping the ylim for better visualization of the target range
+plt.grid(True, linestyle=":", alpha=0.5)
+plt.legend(loc="upper left")
+
+# Mostrar resultado na tela
+plt.show()
+
+# Print do veredito numérico
+print("--- RESULTADOS DA SIMULAÇÃO ---")
+print(f"Valor inicial de H (Universo Jovem): {H_historico[0]:.2f} km/s/Mpc")
+print(f"Valor final de H (Hoje): {H_historico[-1]:.2f} km/s/Mpc")
